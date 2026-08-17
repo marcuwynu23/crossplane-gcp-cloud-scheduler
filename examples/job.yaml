@@ -1,0 +1,27 @@
+---
+# Direct managed resource example (no Composition required).
+#
+# Replace PROJECT_ID with your GCP project ID and give the job a unique name.
+apiVersion: cloudscheduler.gcp.upbound.io/v1beta2
+kind: Job
+metadata:
+  name: my-unique-scheduler-job
+spec:
+  forProvider:
+    project: PROJECT_ID
+    region: us-central1
+    schedule: "0 */3 * * *"
+    timeZone: UTC
+    attemptDeadline: "180s"
+    description: Triggers the target HTTP endpoint every three hours
+    httpTarget:
+      httpMethod: POST
+      uri: https://example.com/webhook
+      body: e30=
+      headers:
+        Content-Type: application/json
+      oidcToken:
+        serviceAccountEmail: scheduler-sa@PROJECT_ID.iam.gserviceaccount.com
+        audience: https://example.com
+  providerConfigRef:
+    name: gcp-provider-config

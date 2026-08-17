@@ -1,0 +1,23 @@
+---
+# Example claim. Replace the placeholder values (or use the CI/CD workflow
+# which substitutes them automatically).
+apiVersion: cloudscheduler.gcp.example.org/v1alpha1
+kind: CloudSchedulerJobClaim
+metadata:
+  name: CLAIM_NAME
+  namespace: CLAIM_NAMESPACE
+spec:
+  projectId: PROJECT_ID
+  region: LOCATION
+  jobName: my-scheduler-job
+  description: Triggers the target HTTP endpoint every three hours
+  schedule: "0 */3 * * *"
+  timeZone: UTC
+  attemptDeadline: "180s"
+  httpMethod: POST
+  targetUri: https://example.com/webhook
+  body: e30=
+  headers:
+    Content-Type: application/json
+  oidcSaEmail: scheduler-sa@PROJECT_ID.iam.gserviceaccount.com
+  oidcAudience: https://example.com
