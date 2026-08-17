@@ -1,0 +1,105 @@
+---
+apiVersion: apiextensions.crossplane.io/v1
+kind: CompositeResourceDefinition
+metadata:
+  name: cloudschedulerjobs.cloudscheduler.gcp.example.org
+spec:
+  group: cloudscheduler.gcp.example.org
+  names:
+    kind: CloudSchedulerJob
+    plural: cloudschedulerjobs
+  claimNames:
+    kind: CloudSchedulerJobClaim
+    plural: cloudschedulerjobclaims
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                projectId:
+                  type: string
+                  description: The ID of the project in which to provision resources.
+                region:
+                  type: string
+                  description: >-
+                    The region in which to provision resources. To stay within
+                    GCP Free Tier, use: us-west1, us-central1, or us-east1.
+                  default: us-central1
+                  enum:
+                    - us-west1
+                    - us-central1
+                    - us-east1
+                jobName:
+                  type: string
+                  description: The identifier used as a basis for the job name.
+                  default: my-scheduler-job
+                description:
+                  type: string
+                  description: Human-readable description of the job.
+                  default: Triggers the target HTTP endpoint on a cron schedule
+                schedule:
+                  type: string
+                  description: The cron schedule (unix-cron format) for the job.
+                  default: "0 */3 * * *"
+                timeZone:
+                  type: string
+                  description: The time zone in which the schedule is interpreted.
+                  default: UTC
+                attemptDeadline:
+                  type: string
+                  description: The deadline for job attempts (e.g. 180s).
+                  default: "180s"
+                httpMethod:
+                  type: string
+                  description: The HTTP method used to call the target URI.
+                  default: POST
+                  enum:
+                    - GET
+                    - HEAD
+                    - POST
+                    - PUT
+                    - DELETE
+                    - PATCH
+                    - OPTIONS
+                targetUri:
+                  type: string
+                  description: The full URI of the HTTP endpoint the job calls.
+                body:
+                  type: string
+                  description: Base64-encoded request body sent to the target.
+                  default: e30=
+                headers:
+                  type: object
+                  additionalProperties:
+                    type: string
+                  description: HTTP headers sent with the request to the target.
+                oidcSaEmail:
+                  type: string
+                  description: >-
+                    The service account email used for OpenID Connect
+                    authentication to the target.
+                oidcAudience:
+                  type: string
+                  description: >-
+                    The audience for the OpenID Connect token sent to the target.
+              required:
+                - projectId
+                - targetUri
+            status:
+              type: object
+              properties:
+                jobName:
+                  type: string
+                  description: Name of the created job.
+                schedule:
+                  type: string
+                  description: The cron schedule of the created job.
+                targetUri:
+                  type: string
+                  description: The HTTP endpoint the job triggers.

@@ -1,0 +1,93 @@
+---
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: cloudschedulerjobs.cloudscheduler.gcp.example.org
+  labels:
+    provider: gcp
+    service: cloudscheduler
+spec:
+  compositeTypeRef:
+    apiVersion: cloudscheduler.gcp.example.org/v1alpha1
+    kind: CloudSchedulerJob
+  resources:
+    - name: job
+      base:
+        apiVersion: cloudscheduler.gcp.upbound.io/v1beta2
+        kind: Job
+        spec:
+          forProvider:
+            region: us-central1
+            httpTarget:
+              httpMethod: POST
+          providerConfigRef:
+            name: gcp-provider-config
+      patches:
+        # Derive the managed resource name from the claim name so that deleting
+        # and re-creating the claim re-adopts the same job.
+        - type: FromCompositeFieldPath
+          fromFieldPath: metadata.name
+          toFieldPath: metadata.name
+        # The Cloud Scheduler job name is the managed resource name. Combine the
+        # claim namespace and jobName (e.g. "default-my-scheduler-job") to
+        # guarantee a deterministic unique job name per namespace.
+        - type: CombineFromComposite
+          combine:
+            variables:
+              - fromFieldPath: metadata.labels[crossplane.io/claim-namespace]
+              - fromFieldPath: spec.jobName
+            strategy: string
+            string:
+              fmt: "%s-%s"
+          toFieldPath: metadata.name
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectId
+          toFieldPath: spec.forProvider.project
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.region
+          toFieldPath: spec.forProvider.region
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.schedule
+          toFieldPath: spec.forProvider.schedule
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.timeZone
+          toFieldPath: spec.forProvider.timeZone
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.attemptDeadline
+          toFieldPath: spec.forProvider.attemptDeadline
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.description
+          toFieldPath: spec.forProvider.description
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.httpMethod
+          toFieldPath: spec.forProvider.httpTarget.httpMethod
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.targetUri
+          toFieldPath: spec.forProvider.httpTarget.uri
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.body
+          toFieldPath: spec.forProvider.httpTarget.body
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.headers
+          toFieldPath: spec.forProvider.httpTarget.headers
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.oidcSaEmail
+          toFieldPath: spec.forProvider.httpTarget.oidcToken.serviceAccountEmail
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.oidcAudience
+          toFieldPath: spec.forProvider.httpTarget.oidcToken.audience
+        # Publish outputs back to the composite resource status so that
+        # consumers can read the job name, schedule and target URI.
+        - type: ToCompositeFieldPath
+          fromFieldPath: metadata.name
+          toFieldPath: status.jobName
+        - type: ToCompositeFieldPath
+          fromFieldPath: status.atProvider.schedule
+          toFieldPath: status.schedule
+        - type: ToCompositeFieldPath
+          fromFieldPath: status.atProvider.httpTarget.uri
+          toFieldPath: status.targetUri
+      readinessChecks:
+        - type: MatchString
+          fieldPath: status.atProvider.id
+          matchString: ".*"
